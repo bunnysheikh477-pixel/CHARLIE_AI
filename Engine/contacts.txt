@@ -1,0 +1,7 @@
+# Contact list for assistant call feature
+# Add one contact per line in this format:
+# Name,Phone
+# Use international phone format without + or dashes.
+
+hamza,03299667580
+home,03144778292
