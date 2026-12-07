@@ -84,22 +84,12 @@ $(document).ready(function () {
     })
 
     $("#MicBtn").click(function () {
-        eel.playassistantsound()
+        eel.playassistantsound()().catch(console.error);
         $("#Oval").attr("hidden", true);
         $("#SiriWave").attr("hidden", false);
         // boost visualization for active listening
         try { createSiriWave(1.1, 0.5); } catch (e) { }
-        eel.allcommands()(function (response) {
-            console.log("allcommands response:", response);
-            if (response && response.trim() !== "") {
-                try { eel.receiverText(response); } catch (e) { }
-            }
-            // restore UI
-            $("#SiriWave").attr("hidden", true);
-            // restore gentle wave
-            try { createSiriWave(0.45, 0.18); } catch (e) { }
-            $("#Oval").attr("hidden", false);
-        });
+        runCommand();
     });
 
     function doc_keyUp(e) {
@@ -107,25 +97,28 @@ $(document).ready(function () {
 
         if (e.key === 'j' && e.metaKey) {
 
-            eel.playassistantsound()
+            eel.playassistantsound()().catch(console.error);
             $("#Oval").attr("hidden", true);
             $("#SiriWave").attr("hidden", false);
 
             try { createSiriWave(1.1, 0.5); } catch (e) { }
-
-            eel.allcommands()(function (response) {
-                console.log("allcommands response:", response);
-                if (response && response.trim() !== "") {
-                    try { eel.receiverText(response); } catch (e) { }
-                }
-                $("#SiriWave").attr("hidden", true);
-                try { createSiriWave(0.45, 0.18); } catch (e) { }
-                $("#Oval").attr("hidden", false);
-            });
+            runCommand();
         }
 
     }
     document.addEventListener('keyup', doc_keyUp, false);
+
+    function runCommand(message) {
+        eel.allcommands(message)()
+            .catch(function (error) {
+                console.error("Command request failed:", error);
+            })
+            .finally(function () {
+                $("#SiriWave").attr("hidden", true);
+                try { createSiriWave(0.45, 0.18); } catch (e) { }
+                $("#Oval").attr("hidden", false);
+            });
+    }
 
     // to play assisatnt 
     function PlayAssistant(message) {
@@ -135,17 +128,9 @@ $(document).ready(function () {
             $("#Oval").attr("hidden", true);
             $("#SiriWave").attr("hidden", false);
             try { createSiriWave(0.9, 0.35); } catch (e) { }
-            eel.allcommands(message)(function (response) {
-                console.log("allcommands response:", response);
-                if (response && response.trim() !== "") {
-                    try { eel.receiverText(response); } catch (e) { }
-                }
-                $("#SiriWave").attr("hidden", true);
-                try { createSiriWave(0.45, 0.18); } catch (e) { }
-                $("#Oval").attr("hidden", false);
-            });
-            $("#chatbox").val("")
-            $("#Micbtn").attr('hidden', false);
+            runCommand(message);
+            $("#chatbox").val("");
+            $("#MicBtn").attr("hidden", false);
             $("#SendBtn").attr('hidden', true);
 
         }
@@ -155,11 +140,11 @@ $(document).ready(function () {
     // toogle fucntion to hide and display mic and send button 
     function ShowHideButton(message) {
         if (message.length == 0) {
-            $("#Micbtn").attr('hidden', false);
+            $("#MicBtn").attr('hidden', false);
             $("#SendBtn").attr('hidden', true);
         }
         else {
-            $("#Micbtn").attr('hidden', true);
+            $("#MicBtn").attr('hidden', true);
             $("#SendBtn").attr('hidden', false);
         }
     }
@@ -183,11 +168,32 @@ $(document).ready(function () {
 
     // enter press event handler on chat box
     $("#chatbox").keypress(function (e) {
-        key = e.which;
+        let key = e.which;
         if (key == 13) {
             let message = $("#chatbox").val()
             PlayAssistant(message)
         }
+    });
+
+    $("#AddContactBtn").click(function () {
+        const name = $("#InputContactName").val().trim();
+        const phone = $("#InputContactMobileNo").val().trim();
+        if (!name || !phone) {
+            window.alert("Enter both a contact name and phone number.");
+            return;
+        }
+
+        eel.save_contact(name, phone)()
+            .then(function (result) {
+                window.alert(result.message);
+                if (result.success) {
+                    $("#InputContactName, #InputContactMobileNo").val("");
+                }
+            })
+            .catch(function (error) {
+                console.error("Could not save contact:", error);
+                window.alert("Could not save the contact.");
+            });
     });
 
 

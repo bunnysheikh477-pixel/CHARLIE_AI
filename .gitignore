@@ -19,5 +19,9 @@ node_modules/
 # Logs
 *.log
 
+# PyInstaller
+/build/
+/dist/
+
 temp/*.pyc
 temp/__pycache__/

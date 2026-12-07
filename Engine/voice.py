@@ -1,4 +1,6 @@
 ﻿# Optional voice support. Missing packages will disable voice features but allow the app to run.
+import logging
+
 try:
     import pyaudio
 except ImportError:
@@ -26,8 +28,12 @@ if pyttsx3 is not None:
 
 def speak(text):
     if engine is not None:
-        engine.say(text)
-        engine.runAndWait()
+        try:
+            engine.say(text)
+            engine.runAndWait()
+        except Exception:
+            logging.exception("Voice output failed")
+            print(f"[Charlie] {text}")
     else:
         print(f"[Charlie] {text}")
 
@@ -52,17 +58,24 @@ def talk():
 
         with sr.Microphone() as source:
             print("Listening...")
-            audio = r.listen(source)
+            audio = r.listen(source, timeout=5, phrase_time_limit=10)
+    except sr.WaitTimeoutError:
+        speak("No speech detected.")
+        return ""
     except Exception as exc:
+        logging.exception("Microphone error")
         speak("Unable to access the microphone. Please check your audio device.")
-        print(f"Microphone error: {exc}")
         return ""
 
     try:
         command = r.recognize_google(audio, language='en-in')
         print(f"User said: {command}")
-    except Exception:
+    except sr.UnknownValueError:
         speak("Sorry, I didn't catch that. Please try again.")
+        return ""
+    except sr.RequestError:
+        logging.exception("Speech recognition service is unavailable")
+        speak("Speech recognition is temporarily unavailable.")
         return ""
     return command
 

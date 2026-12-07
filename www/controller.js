@@ -1,5 +1,21 @@
 $(document).ready(function () {
 
+    function appendMessage(message, alignment, messageClass) {
+        var chatBox = document.getElementById("chat-canvas-body");
+        var row = document.createElement("div");
+        var width = document.createElement("div");
+        var bubble = document.createElement("div");
+
+        row.className = "row justify-content-" + alignment + " mb-4";
+        width.className = "width-size";
+        bubble.className = messageClass;
+        bubble.textContent = message;
+        width.appendChild(bubble);
+        row.appendChild(width);
+        chatBox.appendChild(row);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
     // Display Speak Message
     eel.expose(DisplayMessage)
     function DisplayMessage(message) {
@@ -19,57 +35,40 @@ $(document).ready(function () {
 
     eel.expose(senderText)
     function senderText(message) {
-        var chatBox = document.getElementById("chat-canvas-body");
         if (message.trim() !== "") {
-            chatBox.innerHTML += `<div class="row justify-content-end mb-4">
-            <div class = "width-size">
-            <div class="sender_message">${message}</div>
-        </div>`;
-
-            // Scroll to the bottom of the chat box
-            chatBox.scrollTop = chatBox.scrollHeight;
+            appendMessage(message, "end", "sender_message");
         }
     }
 
     eel.expose(receiverText)
     function receiverText(message) {
-
-        var chatBox = document.getElementById("chat-canvas-body");
         if (message.trim() !== "") {
-            chatBox.innerHTML += `<div class="row justify-content-start mb-4">
-            <div class = "width-size">
-            <div class="receiver_message">${message}</div>
-            </div>
-        </div>`;
-
-            // Scroll to the bottom of the chat box
-            chatBox.scrollTop = chatBox.scrollHeight;
+            appendMessage(message, "start", "receiver_message");
         }
+    }
+    // Hide Loader and display Face Auth animation
+    eel.expose(hideLoader)
+    function hideLoader() {
+
+        $("#Loader").attr("hidden", true);
+        $("#FaceAuth").attr("hidden", false);
 
     }
-    // // Hide Loader and display Face Auth animation
-    // eel.expose(hideLoader)
-    // function hideLoader() {
+    // Hide Face auth and display Face Auth success animation
+    eel.expose(hideFaceAuth)
+    function hideFaceAuth() {
 
-    //     $("#Loader").attr("hidden", true);
-    //     $("#FaceAuth").attr("hidden", false);
+        $("#FaceAuth").attr("hidden", true);
+        $("#FaceAuthSuccess").attr("hidden", false);
 
-    // }
-    // // Hide Face auth and display Face Auth success animation
-    // eel.expose(hideFaceAuth)
-    // function hideFaceAuth() {
+    }
+    // Hide success and display welcome greeting
+    eel.expose(hideFaceAuthSuccess)
+    function hideFaceAuthSuccess() {
 
-    //     $("#FaceAuth").attr("hidden", true);
-    //     $("#FaceAuthSuccess").attr("hidden", false);
-
-    // }
-    // Hide success and display 
-    // eel.expose(hideFaceAuthSuccess)
-    // function hideFaceAuthSuccess() {
-
-    //     $("#FaceAuthSuccess").attr("hidden", true);
-    //     $("#HelloGreet").attr("hidden", false);
-    // }
+        $("#FaceAuthSuccess").attr("hidden", true);
+        $("#HelloGreet").attr("hidden", false);
+    }
 
 
     // Hide Start Page and display blob

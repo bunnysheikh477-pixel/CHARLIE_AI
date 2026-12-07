@@ -1,6 +1,11 @@
+import os
 import multiprocessing
 
-from Engine.features import hotword
+from Engine.paths import get_app_data_dir
+
+APP_DATA_DIR = get_app_data_dir()
+os.chdir(APP_DATA_DIR)
+os.makedirs(os.path.join(APP_DATA_DIR, "temp"), exist_ok=True)
 
 
 def start_jarvis():
@@ -14,10 +19,13 @@ def start_jarvis():
 def start_hotword():
     print("Listening for hotword...")
 
+    from Engine.features import hotword
+
     hotword()
 
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()
 
     gui_process = multiprocessing.Process(
         target=start_jarvis

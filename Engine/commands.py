@@ -1,40 +1,41 @@
-from Engine.features  import openwebsites,playmusic,openapps, performingtasks, playmusic, systemcommands
+import re
+
+from Engine.features import (
+    openapps,
+    openwebsites,
+    performingtasks,
+    playmusic,
+    systemcommands,
+)
 from Engine.voice import speak
-# import get_ip,get_location
+
 
 def run_command(query):
-    if not query:
-        return "No command received"
+    if not query or not query.strip():
+        return "No command received."
 
-    query = query.lower().strip()
+    normalized = query.lower().strip()
+    words = set(re.findall(r"[\w.-]+", normalized))
 
-    # OPEN WEBSITES
-    if "open" in query:
-        openwebsites(query)
-        speak(f"Opening {query}")
-        return f"Opening: {query}"
+    command_text = re.sub(r"^please\s+", "", normalized)
+    if re.match(r"^call\b", command_text):
+        return performingtasks(normalized)
+    if normalized.startswith("play "):
+        return playmusic(query.strip()[5:].strip())
+    command_words = command_text.split()
+    if command_words and command_words[0] in ("shutdown", "restart", "sleep"):
+        result = systemcommands(command_text)
+        speak(result)
+        return result
+    if words.intersection({"notepad", "calculator", "calc", "cmd", "paint"}):
+        result = openapps(normalized)
+        speak(result)
+        return result
+    if "open" in words:
+        result = openwebsites(normalized)
+        speak(result)
+        return result
 
-    # OPEN APPS (notepad, calculator, cmd, paint)
-    elif any(app in query for app in ["notepad", "calculator", "calc", "cmd", "paint"]):
-        openapps(query)
-        speak(f"Opening app")
-        return f"Opened app"
-
-    # SYSTEM COMMANDS (shutdown, restart, sleep)
-    elif any(cmd in query for cmd in ["shutdown", "restart", "sleep"]):
-        systemcommands(query)
-        speak(f"Executing system command")
-        return f"Executed: {query}"
-
-    elif query.startswith("call ") or " call " in query:
-        return performingtasks(query)
-    
-    elif query.startswith("play ") or " play " in query:
-        return playmusic(query)
-
-    elif query.startswith("call to random person") or " call random person" in query:
-        return performingtasks("call random person")
-     
-    else:
-        speak("Command not understood")
-        return "Sorry, I didn't understand that command"
+    message = "Sorry, I didn't understand that command."
+    speak(message)
+    return message

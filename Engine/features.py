@@ -1,317 +1,257 @@
-import random
-# import playont
-import pyautogui
-import pywhatkit
-import eel
-import pygame.mixer as sound
-import pvporcupine
-from  .config import ASSISTANT_NAME
-import pyaudio
+import logging
 import os
-import webbrowser
-from Engine.voice import speak
-import sqlite3
-import time
+import random
+import re
 import struct
-sound.init()
-conn=sqlite3.connect("charlie.db")
-cursor=conn.cursor()
+import subprocess
+import time
+import webbrowser
 
-CONTACTS_FILE = os.path.join(os.path.dirname(__file__), "contacts.txt")
+import eel
+import pygame
+import pygame.mixer as sound
+import pywhatkit
 
+try:
+    import pvporcupine
+except ImportError:
+    pvporcupine = None
 
-# def ensure_contacts_file():
-#     if not os.path.exists(CONTACTS_FILE):
-#         with open(CONTACTS_FILE, "w", encoding="utf-8") as f:
-#             f.write("# Contact list for assistant call feature\n")
-#             f.write("# Add one contact per line in this format:\n")
-#             f.write("# Name,Phone\n")
-#             f.write("# Use international phone format without + or dashes.\n")
-#             f.write("# Example:\n")
-#             f.write("# John Doe,15551234567\n")
-#             f.write("# Alice Smith,447911123456\n\n")
+try:
+    import pyaudio
+except ImportError:
+    pyaudio = None
 
-
-# def load_contacts_from_file():
-#     ensure_contacts_file()
-#     contacts = []
-#     try:
-#         with open(CONTACTS_FILE, encoding="utf-8") as f:
-#             for line in f:
-#                 line = line.strip()
-#                 if not line or line.startswith("#"):
-#                     continue
-#                 parts = [part.strip() for part in line.split(",", 1)]
-#                 if len(parts) != 2:
-#                     continue
-#                 name, phone = parts
-#                 if name and phone:
-#                     contacts.append((name, phone))
-#     except Exception:
-#         pass
-#     return contacts
-
-
-# def findcontact(name):
-#     query = name.lower().strip()
-#     contacts = load_contacts_from_file()
-#     exact_matches = [c for c in contacts if c[0].lower() == query]
-#     if exact_matches:
-#         return exact_matches[0]
-
-#     partial_matches = [c for c in contacts if query in c[0].lower()]
-#     if partial_matches:
-#         return partial_matches[0]
-
-#     return None
-
-
-# def extractcontact_name(query):
-#     text = query.lower().strip()
-#     name = text
-
-#     if "call to " in text:
-#         name = text.split("call to ", 1)[1]
-#     elif text.startswith("call "):
-#         name = text[5:]
-#     elif " call " in text:
-#         name = text.split(" call ", 1)[1]
-
-#     for prefix in ["please ", "could you ", "can you ", "would you "]:
-#         if name.startswith(prefix):
-#             name = name[len(prefix):]
-#             break
-
-#     return name.strip()
+from Engine.db import find_contact, get_contacts
+from Engine.paths import get_app_data_dir, get_resource_path
+from Engine.voice import speak
 
 
 def openwebsites(query):
     sites = {
-        "youtube": "youtube.com",
-        "google": "google.com",
-        "facebook": "facebook.com",
-        "instagram": "instagram.com",
+        "youtube": "www.youtube.com",
+        "google": "www.google.com",
+        "facebook": "www.facebook.com",
+        "instagram": "www.instagram.com",
         "whatsapp": "web.whatsapp.com",
-        "github": "github.com",
-        "chatgpt":"chatgpt.com",
-        "canva":"canva.com",
-        "twitter":"twitter.com",
-        "linkedin":"linkedin.com",
-        "gemini":"gemini.com",
-        "claude":"claude.ai",
-        "netlify":"netlify.com",
-        "replit":"replit.com",
-        "railway":"railway.app",
-        "rills":"rills.io"
-        
+        "github": "www.github.com",
+        "chatgpt": "chatgpt.com",
+        "canva": "www.canva.com",
+        "twitter": "www.twitter.com",
+        "linkedin": "www.linkedin.com",
+        "gemini": "gemini.google.com",
+        "claude": "claude.ai",
+        "netlify": "www.netlify.com",
+        "replit": "replit.com",
+        "railway": "railway.app",
+        "rills": "rills.io",
     }
 
-    for key, url in sites.items():
-        if key in query:
-            webbrowser.open(url)
-            return
+    words = set(re.findall(r"[\w.-]+", query.lower()))
+    for name, domain in sites.items():
+        if name in words:
+            if webbrowser.open(f"https://{domain}"):
+                return f"Opening {name}."
+            return f"Could not open {name}."
 
-    speak("Website not found")
+    return "Website not found."
 
 
 def openapps(query):
     apps = {
-        "notepad": "notepad",
-        "calculator": "calc",
-        "cmd": "cmd",
-        "paint": "mspaint"
+        "notepad": "notepad.exe",
+        "calculator": "calc.exe",
+        "calc": "calc.exe",
+        "cmd": "cmd.exe",
+        "paint": "mspaint.exe",
     }
+    words = set(re.findall(r"[\w.-]+", query.lower()))
 
-    for key, app in apps.items():
-        if key in query:
-            os.system(app)
-            return
+    for name, executable in apps.items():
+        if name in words:
+            subprocess.Popen([executable])
+            return f"Opened {name}."
 
-    speak("App not found")
-
-# import webbrowser
-
-
-
+    return "App not found."
 
 
 def extractcontact_name(query):
-    """
-    Extract contact name from commands like:
-    'call Ali'
-    """
-    query = query.lower().replace("call", "").strip()
-    return query
-
-
-def find_contact(contact_name):
-    """
-    Search for a contact in the database.
-    """
-    try:
-        cursor.execute(
-            "SELECT name, phone FROM contacts WHERE name LIKE ?",
-            (f"%{contact_name}%",)
-        )
-
-        result = cursor.fetchone()
-
-        if result:
-            return result  # (name, phone)
-
-        return None
-
-    except Exception as e:
-        print("Database error:", e)
-        return None
+    return re.sub(
+        r"^\s*(?:please\s+)?call(?:\s+to)?\s*",
+        "",
+        query.strip(),
+        count=1,
+        flags=re.IGNORECASE,
+    ).strip()
 
 
 def call_contact(contact_name):
-    """
-    Call a specific contact.
-    """
-    contact = find_contact(contact_name)
+    if not contact_name:
+        message = "Tell me which contact to call."
+        speak(message)
+        return message
 
+    contact = find_contact(contact_name)
     if not contact:
-        speak(f"{contact_name} not found.")
-        return
+        message = f"{contact_name} not found."
+        speak(message)
+        return message
 
     name, phone = contact
-
-    # Clean phone number
-    phone = str(phone).replace(" ", "").replace("-", "")
+    phone = re.sub(r"[^\d+]", "", str(phone))
 
     try:
-        speak(f"Calling {name}")
         pywhatkit.call(phone)
+    except Exception:
+        logging.exception("Could not call contact %s", name)
+        message = f"Unable to call {name}."
+        speak(message)
+        return message
 
-    except Exception as e:
-        speak(f"Unable to call {name}")
-        print(e)
+    message = f"Calling {name}."
+    speak(message)
+    return message
 
 
 def call_random_contact():
-    """
-    Call a random person from the contacts database.
-    """
+    contacts = get_contacts()
+    if not contacts:
+        message = "No contacts found."
+        speak(message)
+        return message
+
+    name, phone = random.choice(contacts)
+    phone = re.sub(r"[^\d+]", "", str(phone))
+
     try:
-        cursor.execute("SELECT name, phone FROM contacts")
-        contacts = cursor.fetchall()
-
-        if len(contacts) == 0:
-            speak("No contacts found.")
-            return
-
-        name, phone = random.choice(contacts)
-
-        phone = str(phone).replace(" ", "").replace("-", "")
-
-        speak(f"Calling {name}")
-
         pywhatkit.call(phone)
+    except Exception:
+        logging.exception("Could not call a random contact")
+        message = f"Unable to call {name}."
+        speak(message)
+        return message
 
-    except Exception as e:
-        speak("Error while making the call.")
-        print(e)
+    message = f"Calling {name}."
+    speak(message)
+    return message
 
 
 def performingtasks(query):
-    if "call to random person" in query or "call random person" in query:
-        call_random_contact()
-    else:
-        contact_name = extractcontact_name(query)
-        call_contact(contact_name)
-
+    normalized = re.sub(r"^please\s+", "", query.lower().strip())
+    if normalized in ("call random person", "call to random person"):
+        return call_random_contact()
+    return call_contact(extractcontact_name(query))
 
 
 def systemcommands(query):
-    if "shutdown" in query:
-        os.system("shutdown /s /t 1")
+    commands = {
+        "shutdown": ["shutdown.exe", "/s", "/t", "1"],
+        "restart": ["shutdown.exe", "/r", "/t", "1"],
+        "sleep": ["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"],
+    }
+    words = set(re.findall(r"[\w.-]+", query.lower()))
 
-    elif "restart" in query:
-        os.system("shutdown /r /t 1")
+    for name, command in commands.items():
+        if name in words:
+            subprocess.Popen(command)
+            return f"Executing {name}."
 
-    elif "sleep" in query:
-        os.system("rundll32.exe powrprof.dll,SetSuspendState 0,1,0")
-        
+    return "System command not found."
 
 
 def hotword():
-    porcupine=None
-    paud=None
-    audio_stream=None
-    try:
-       
-        # pre trained keywords    
-        porcupine=pvporcupine.create(keywords=["charlie","alexa"]) 
-        paud=pyaudio.PyAudio()
-        audio_stream=paud.open(rate=porcupine.sample_rate,channels=1,format=pyaudio.paInt16,input=True,frames_per_buffer=porcupine.frame_length)
-        
-        # loop for streaming
-        pause_flag = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'temp', 'hotword_pause')
-        while True:
-            # If pause flag exists, release audio resources and wait until cleared
-            if os.path.exists(pause_flag):
-                print("Hotword paused (waiting for listening to finish)")
-                try:
-                    if audio_stream is not None:
-                        audio_stream.close()
-                        audio_stream = None
-                except Exception:
-                    pass
-                try:
-                    if paud is not None:
-                        paud.terminate()
-                        paud = None
-                except Exception:
-                    pass
+    if pvporcupine is None or pyaudio is None:
+        logging.warning("Hotword detection is unavailable: audio dependencies are missing.")
+        return
 
-                # wait until the flag file is removed
+    porcupine = None
+    audio = None
+    audio_stream = None
+    pause_flag = os.path.join(get_app_data_dir(), "temp", "hotword_pause")
+    os.makedirs(os.path.dirname(pause_flag), exist_ok=True)
+
+    try:
+        porcupine = pvporcupine.create(keywords=["jarvis", "alexa"])
+        audio = pyaudio.PyAudio()
+        audio_stream = audio.open(
+            rate=porcupine.sample_rate,
+            channels=1,
+            format=pyaudio.paInt16,
+            input=True,
+            frames_per_buffer=porcupine.frame_length,
+        )
+
+        while True:
+            if os.path.exists(pause_flag):
+                if audio_stream is not None:
+                    audio_stream.close()
+                    audio_stream = None
+                if audio is not None:
+                    audio.terminate()
+                    audio = None
+
                 while os.path.exists(pause_flag):
                     time.sleep(0.3)
 
-                # re-open audio resources after resume
-                if paud is None:
-                    paud = pyaudio.PyAudio()
-                if audio_stream is None:
-                    audio_stream = paud.open(rate=porcupine.sample_rate,channels=1,format=pyaudio.paInt16,input=True,frames_per_buffer=porcupine.frame_length)
+                audio = pyaudio.PyAudio()
+                audio_stream = audio.open(
+                    rate=porcupine.sample_rate,
+                    channels=1,
+                    format=pyaudio.paInt16,
+                    input=True,
+                    frames_per_buffer=porcupine.frame_length,
+                )
 
-            keyword=audio_stream.read(porcupine.frame_length)
-            keyword=struct.unpack_from("h"*porcupine.frame_length,keyword)
+            frame = audio_stream.read(
+                porcupine.frame_length,
+                exception_on_overflow=False,
+            )
+            pcm = struct.unpack_from("h" * porcupine.frame_length, frame)
+            if porcupine.process(pcm) >= 0:
+                import pyautogui
 
-            # processing keyword comes from mic 
-            keyword_index=porcupine.process(keyword)
-
-            # checking first keyword detetcted for not
-            if keyword_index>=0:
-                print("hotword detected")
-
-                # pressing shorcut key win+j
-                import pyautogui as autogui
-                autogui.keyDown("win")
-                autogui.press("j")
-                time.sleep(2)
-                autogui.keyUp("win")
-                
-    except:
-        if porcupine is not None:
-            porcupine.delete()
-        if audio_stream is not None:
-            audio_stream.close()
-        if paud is not None:
-            paud.terminate()
+                pyautogui.keyDown("win")
+                try:
+                    pyautogui.press("j")
+                    time.sleep(2)
+                finally:
+                    pyautogui.keyUp("win")
+    except Exception:
+        logging.exception("Hotword detection stopped")
+    finally:
+        for resource, method in (
+            (audio_stream, "close"),
+            (audio, "terminate"),
+            (porcupine, "delete"),
+        ):
+            if resource is not None:
+                try:
+                    getattr(resource, method)()
+                except Exception:
+                    logging.exception("Could not release hotword resource")
 
 
 def playmusic(query):
     try:
         pywhatkit.playonyt(query)
-        speak(f"Playing {query} on YouTube")
-    except Exception as e:
-        speak(f"Error playing music: {str(e)}")
-            
+    except Exception:
+        logging.exception("Could not play music")
+        message = f"Could not play {query}."
+        speak(message)
+        return message
+
+    message = f"Playing {query} on YouTube."
+    speak(message)
+    return message
+
+
 @eel.expose
 def playassistantsound():
-    music1= 'www\\Assets\\start_sound.mp3'
-    sound.music.load(music1)
-    sound.music.play()
-            
+    sound_file = get_resource_path("www", "assets", "start_sound.mp3")
+    try:
+        if not sound.get_init():
+            sound.init()
+        sound.music.load(sound_file)
+        sound.music.play()
+    except pygame.error as exc:
+        logging.warning("Could not play assistant sound: %s", exc)
