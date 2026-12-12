@@ -4,12 +4,15 @@ from pathlib import Path
 
 
 def get_app_data_dir():
-    if getattr(sys, "frozen", False):
+    override = os.environ.get("VISIONQUEST_APP_DATA_DIR", "").strip()
+    if override:
+        app_dir = Path(override).expanduser()
+    elif getattr(sys, "frozen", False):
         base_path = Path(
             os.environ.get("LOCALAPPDATA")
             or Path.home() / "AppData" / "Local"
         )
-        app_dir = base_path / "Charlie"
+        app_dir = base_path / "VISIONQUEST"
     else:
         app_dir = Path(__file__).resolve().parents[1]
 

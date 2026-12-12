@@ -4,18 +4,28 @@ from pathlib import Path
 from PyInstaller.utils.hooks import collect_all
 
 project_dir = Path(SPECPATH)
-datas = [
-    (str(project_dir / "www"), "www"),
-    (
-        str(project_dir / "settings" / "visions" / "models"),
-        "settings/visions/models",
-    ),
-]
+datas = []
+
+
+def _add_data(path, destination):
+    if path.exists():
+        datas.append((str(path), destination))
+
+
+# Static Next.js export served by FastAPI.
+_add_data(project_dir / "frontend" / "out", "frontend/out")
+# Optional wake-word models and face-auth assets.
+_add_data(project_dir / "models", "models")
+_add_data(
+    project_dir / "settings" / "visions" / "models",
+    "settings/visions/models",
+)
 binaries = []
 hiddenimports = []
 
 for package in (
-    "eel",
+    "fastapi",
+    "uvicorn",
     "pvporcupine",
     "pyaudio",
     "pyttsx3",
@@ -45,7 +55,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="Charlie",
+    name="VISIONQUEST",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -59,5 +69,5 @@ coll = COLLECT(
     strip=False,
     upx=True,
     upx_exclude=[],
-    name="Charlie",
+    name="VISIONQUEST",
 )

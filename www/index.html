@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Charlie</title>
+    <title>VISIONQUEST</title>
 
     <link rel="icon" href="assets/logo.ico" type="image/x-icon">
 
@@ -324,14 +324,20 @@
 
                                 <input type="text" class="input-field" name="chatbox" id="chatbox"
                                     placeholder="type here ... ">
-                                <button id="SendBtn" class="glow-on-hover" hidden><i class="bi bi-send"></i></button>
-                                <button id="MicBtn" class="glow-on-hover"><i class="bi bi-mic"></i></button>
+                                <button id="SendBtn" class="glow-on-hover" type="button"><i class="bi bi-send"></i></button>
+                                <button id="MicBtn" class="glow-on-hover" title="Speak command"><i class="bi bi-mic"></i></button>
+                                <button id="MuteBtn" class="glow-on-hover" title="Mute/unmute wake-word microphone" aria-pressed="false"><i class="bi bi-mic-mute"></i></button>
                                 <button id="ChatBtn" class="glow-on-hover" data-bs-toggle="offcanvas"
                                     data-bs-target="#offcanvasScrolling" aria-controls="offcanvasScrolling"><i
                                         class="bi bi-chat-dots"></i></button>
                                 <button id="SettingsBtn" data-bs-toggle="modal" data-bs-target="#exampleModal"
                                     class="glow-on-hover"><i class="bi bi-gear"></i></button>
 
+                            </div>
+                            <div id="WakeWordStatusBar" class="wakeword-status-bar mt-3" aria-live="polite">
+                                <span id="AssistantStateBadge" class="status-badge status-sleeping">Sleeping</span>
+                                <span id="WakeWordStatusText" class="status-text">Wake word: \"Vision, wake up!\"</span>
+                                <span id="MicStatusText" class="status-text">Mic: initializing...</span>
                             </div>
                         </div>
                     </div>
@@ -435,6 +441,20 @@
                                                 <p><strong>Email: <span id="Email"></span></strong></p>
                                                 <p><strong>City: <span id="City"
                                                             class="text-capitalize"></span></strong></p>
+                                            </div>
+
+                                            <hr style="border-color: rgba(255,255,255,0.2);">
+                                            <div class="mt-3">
+                                                <h6 style="color:#fff;">Chat History (MongoDB)</h6>
+                                                <p id="ChatHistoryStatusText" style="font-size: 13px; opacity: 0.9;">Status: checking...</p>
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox" id="ChatHistoryToggle">
+                                                    <label class="form-check-label" for="ChatHistoryToggle" style="color:#fff;">Save chat history to MongoDB</label>
+                                                </div>
+                                                <div class="mt-2" style="display:flex; gap:8px; flex-wrap:wrap;">
+                                                    <button id="RefreshChatHistoryBtn" type="button" class="btn btn-sm btn-glow">Refresh Status</button>
+                                                    <button id="ClearChatHistoryBtn" type="button" class="btn btn-sm btn-glow-red">Clear History</button>
+                                                </div>
                                             </div>
 
                                         </div>
@@ -749,9 +769,9 @@
     <script src="https://cdn.jsdelivr.net/npm/tsparticles@2.11.1/tsparticles.bundle.min.js"></script>
     <!-- <script src="particles-init.js"></script> -->
 
+    <script src="/eel.js"></script>
     <script src="main.js"></script>
     <script src="controller.js"></script>
-    <script src="/eel.js"></script>
 
 
 </body>

@@ -1,147 +1,105 @@
-import eel
-import os
+"""Vision entry point.
+
+Starts the FastAPI backend that powers the Next.js UI.
+
+Development (two terminals):
+    cd frontend && npm run dev
+    python main.py
+
+Single process (after building the UI):
+    npm --prefix frontend run build
+    python main.py
+
+When ``frontend/out`` exists, FastAPI serves the exported UI at the API origin.
+Otherwise the browser opens the Next.js dev server at http://localhost:3000.
+"""
+
+from __future__ import annotations
+
 import logging
-import sqlite3
-import sys
+import os
+import threading
 import time
-from Engine.commands import run_command
-from Engine.db import add_contact, initialize_database
-from Engine.features import playassistantsound
-from Engine.paths import get_app_data_dir, get_resource_path
-from Engine.voice import speak, talk
+import webbrowser
 
-AUTH_USERNAME = "owner"
+FRONTEND_URL = os.environ.get("VISIONQUEST_FRONTEND_URL", "").strip()
+
+_NO_BROWSER_VALUES = {"1", "true", "yes", "on"}
 
 
-def _authentication_database_path():
-    """Keep the existing dev database, but store user data in a writable
-    location once the app is packaged."""
-    if getattr(sys, "frozen", False):
-        return os.path.join(
-            get_app_data_dir(),
-            "security",
-            "database",
-            "authentication.db",
+def resolve_frontend_url() -> str:
+    """Return the UI URL, preferring the UI served by this backend.
+
+    When ``frontend/out`` exists, FastAPI serves the exported Next.js app, so a
+    single process is enough. Otherwise the user is expected to run the Next.js
+    dev server on port 3000.
+    """
+    if FRONTEND_URL:
+        return FRONTEND_URL
+
+    try:
+        from server.frontend import frontend_dist_dir
+
+        if frontend_dist_dir() is not None:
+            port = (
+                os.environ.get("PORT", "").strip()
+                or os.environ.get("VISIONQUEST_API_PORT", "8000").strip()
+                or "8000"
+            )
+            return f"http://127.0.0.1:{port}"
+    except Exception:
+        logging.exception("Could not detect the exported frontend")
+
+    return "http://localhost:3000"
+
+
+def _browser_disabled() -> bool:
+    return (
+        os.environ.get("VISIONQUEST_NO_BROWSER", "").strip().lower()
+        in _NO_BROWSER_VALUES
+    )
+
+
+def _open_frontend(delay: float = 2.5) -> None:
+    """Open the web UI once the API has had a moment to boot."""
+
+    if _browser_disabled():
+        logging.info("VISIONQUEST_NO_BROWSER is set; skipping browser launch.")
+        return
+
+    frontend_url = resolve_frontend_url()
+
+    def worker() -> None:
+        time.sleep(delay)
+        try:
+            if os.name == "nt" and os.environ.get(
+                "VISIONQUEST_APP_WINDOW", "1"
+            ).strip().lower() not in {"0", "false", "no", "off"}:
+                os.system(f'start msedge.exe --app="{frontend_url}"')
+            else:
+                webbrowser.open(frontend_url)
+        except Exception:
+            logging.exception("Could not open the Vision frontend")
+
+    threading.Thread(
+        target=worker, name="vision-open-frontend", daemon=True
+    ).start()
+
+
+def start() -> None:
+    if not logging.getLogger().handlers:
+        logging.basicConfig(
+            level=logging.INFO,
+            format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
         )
 
-    return get_resource_path(
-        "settings",
-        "security",
-        "database",
-        "authentication.db",
-    )
+    logging.info("Starting Vision API; UI is expected at %s", resolve_frontend_url())
+    _open_frontend()
+
+    from server.run import run
+
+    run()
 
 
-def run_face_authentication():
-    """Run liveness + face verification and return True when access is granted."""
-    # Imported lazily so a missing camera/model dependency cannot prevent the
-    # rest of the app from loading.
-    from settings.security.authentication import AuthenticationSystem
-
-    authenticator = AuthenticationSystem(
-        database_path=_authentication_database_path()
-    )
-
-    try:
-        if not authenticator.has_registered_face(AUTH_USERNAME):
-            print("No registered face found. Starting registration...")
-            return authenticator.register_face(AUTH_USERNAME)
-
-        return authenticator.authenticate(AUTH_USERNAME)
-    finally:
-        authenticator.close()
-
-
-@eel.expose
-def allcommands(message=None):
-    """Bridge called from frontend.
-    If `message` is provided, route to `run_command`.
-    Otherwise perform voice listening via `talk()` and route the result.
-    Pushes assistant response to the frontend via `eel.DisplayMessage`.
-    """
-    try:
-        if message:
-            eel.senderText(message)
-            result = run_command(message)
-            if result:
-                eel.DisplayMessage(result)
-                eel.receiverText(result)
-            eel.ShowHood()
-            return result
-
-        # Pause hotword listener to free microphone for one-shot listening
-        pause_flag = os.path.join(get_app_data_dir(), "temp", "hotword_pause")
-        try:
-            os.makedirs(os.path.dirname(pause_flag), exist_ok=True)
-            with open(pause_flag, "w"):
-                pass
-            time.sleep(0.3)
-            cmd = talk()
-        finally:
-            if os.path.exists(pause_flag):
-                os.remove(pause_flag)
-        if not cmd:
-            return ""
-        eel.senderText(cmd)
-        result = run_command(cmd)
-        if result:
-            eel.DisplayMessage(result)
-            eel.receiverText(result)
-        eel.ShowHood()
-        return result
-    except Exception as exc:
-        logging.exception("Command execution failed")
-        message = f"Sorry, I couldn't complete that command: {exc}"
-        try:
-            eel.DisplayMessage(message)
-            eel.receiverText(message)
-            eel.ShowHood()
-        except Exception:
-            logging.exception("Could not display command error")
-        return message
-
-
-@eel.expose
-def save_contact(name, phone):
-    try:
-        add_contact(name, phone)
-    except (ValueError, sqlite3.Error) as exc:
-        logging.exception("Could not save contact")
-        return {"success": False, "message": str(exc)}
-    return {"success": True, "message": f"Contact {name.strip()} saved."}
-
-
-@eel.expose
-def start():
-    initialize_database()
-    eel.init(get_resource_path("www"))
-    playassistantsound()
-
-    @eel.expose
-    def init():
-        time.sleep(2)
-        # Hide the loader and show the face-auth animation.
-        eel.hideLoader()
-
-        try:
-            authenticated = run_face_authentication()
-        except Exception:
-            logging.exception("Face authentication failed to start")
-            authenticated = False
-
-        if not authenticated:
-            message = "Access denied. Face verification failed."
-            eel.DisplayMessage(message)
-            speak(message)
-            return
-
-        eel.hideFaceAuth()
-        time.sleep(1)
-        eel.hideFaceAuthSuccess()
-        eel.DisplayMessage("Hello, Welcome Sir.\nI am Charlie.\nHow can I help you")
-        speak("Hello, Welcome Sir.\nI am Charlie.\nHow can I help you")
-        eel.hideStart()
-        playassistantsound()
-
-    os.system('start msedge.exe --app="http://localhost:8000/index.html"')
-    eel.start("index.html", mode=None, host="localhost", block=True)
+if __name__ == "__main__":
+    start()

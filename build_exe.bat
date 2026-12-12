@@ -17,4 +17,4 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 
 echo.
-echo Build complete: dist\Charlie\Charlie.exe
+echo Build complete: dist\VISIONQUEST\VISIONQUEST.exe

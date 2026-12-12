@@ -25,3 +25,14 @@ node_modules/
 
 temp/*.pyc
 temp/__pycache__/
+
+# Wake-word models (local/custom, can be large)
+models/*.onnx
+models/*.tflite
+models/*.pkl
+
+# Generated startup launcher
+scripts/start_visionquest_background.vbs
+
+# Runtime temp
+temp/

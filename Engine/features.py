@@ -7,11 +7,6 @@ import subprocess
 import time
 import webbrowser
 
-import eel
-import pygame
-import pygame.mixer as sound
-import pywhatkit
-
 try:
     import pvporcupine
 except ImportError:
@@ -45,6 +40,14 @@ def openwebsites(query):
         "replit": "replit.com",
         "railway": "railway.app",
         "rills": "rills.io",
+        "chrome":"www.chrome.com",
+        "huggingface":"huggingface.co",
+        "canvas":"canvas.apps.chrome",
+        "reactbit":"reactbit.com",
+        "chatgpt":"chat.openai.com",
+        "gemini":"gemini.google.com",
+        
+        
     }
 
     words = set(re.findall(r"[\w.-]+", query.lower()))
@@ -86,6 +89,8 @@ def extractcontact_name(query):
 
 
 def call_contact(contact_name):
+    import pywhatkit
+
     if not contact_name:
         message = "Tell me which contact to call."
         speak(message)
@@ -114,6 +119,8 @@ def call_contact(contact_name):
 
 
 def call_random_contact():
+    import pywhatkit
+
     contacts = get_contacts()
     if not contacts:
         message = "No contacts found."
@@ -232,6 +239,8 @@ def hotword():
 
 
 def playmusic(query):
+    import pywhatkit
+
     try:
         pywhatkit.playonyt(query)
     except Exception:
@@ -245,13 +254,25 @@ def playmusic(query):
     return message
 
 
-@eel.expose
 def playassistantsound():
+    """Play the assistant start-up sound on the host machine.
+
+    Returns ``True`` when playback started. The browser frontend also plays its
+    own copy of the sound, so a missing desktop mixer is never fatal.
+    """
     sound_file = get_resource_path("www", "assets", "start_sound.mp3")
+    try:
+        import pygame
+        import pygame.mixer as sound
+    except ImportError:
+        return False
+
     try:
         if not sound.get_init():
             sound.init()
         sound.music.load(sound_file)
         sound.music.play()
+        return True
     except pygame.error as exc:
         logging.warning("Could not play assistant sound: %s", exc)
+        return False

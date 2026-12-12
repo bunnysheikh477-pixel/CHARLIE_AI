@@ -1,0 +1,7 @@
+﻿openwakeword>=0.6.0
+sounddevice>=0.4.6
+numpy>=1.22
+onnxruntime>=1.16
+# Optional (for Silero VAD gate). Large download; wake-word works without it.
+# torch
+# torchaudio

@@ -1,5 +1,12 @@
 {
-  "dependencies": {
-    "bootstrap": "^5.3.8"
+  "name": "visionquest",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Vision desktop assistant - Next.js frontend and FastAPI backend",
+  "scripts": {
+    "dev": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "preview": "npm --prefix frontend run preview",
+    "typecheck": "npm --prefix frontend run typecheck"
   }
 }

@@ -1,5 +1,6 @@
-﻿# Optional voice support. Missing packages will disable voice features but allow the app to run.
+# Optional voice support. Missing packages will disable voice features but allow the app to run.
 import logging
+import os
 
 try:
     import pyaudio
@@ -17,10 +18,53 @@ except ImportError:
     sr = None
 
 engine = None
+
+
+def _load_env_file():
+    env_path = os.path.join(os.getcwd(), ".env")
+    if not os.path.exists(env_path):
+        return
+    try:
+        with open(env_path, "r", encoding="utf-8", errors="ignore") as env_file:
+            for line in env_file:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                key = key.strip()
+                value = value.strip().strip('"').strip("'")
+                if key and key not in os.environ:
+                    os.environ[key] = value
+    except Exception:
+        logging.exception("Could not load voice settings from .env")
+
+
 if pyttsx3 is not None:
     try:
+        _load_env_file()
         engine = pyttsx3.init()
-        engine.setProperty('rate', 150)
+        engine.setProperty(
+            "rate",
+            int(os.environ.get("VISIONQUEST_VOICE_RATE", "150")),
+        )
+        engine.setProperty(
+            "volume",
+            float(os.environ.get("VISIONQUEST_VOICE_VOLUME", "1.0")),
+        )
+
+        voice_name = os.environ.get("VISIONQUEST_VOICE_NAME", "Zira").strip()
+        if voice_name:
+            matched_voice = next(
+                (
+                    voice
+                    for voice in engine.getProperty("voices")
+                    if voice_name.lower() in (voice.name or "").lower()
+                    or voice_name.lower() in (voice.id or "").lower()
+                ),
+                None,
+            )
+            if matched_voice is not None:
+                engine.setProperty("voice", matched_voice.id)
     except Exception as exc:
         print(f"Warning: pyttsx3 failed to initialize: {exc}")
         engine = None
@@ -33,9 +77,9 @@ def speak(text):
             engine.runAndWait()
         except Exception:
             logging.exception("Voice output failed")
-            print(f"[Charlie] {text}")
+            print(f"[Vision] {text}")
     else:
-        print(f"[Charlie] {text}")
+        print(f"[Vision] {text}")
 
 
 def talk():

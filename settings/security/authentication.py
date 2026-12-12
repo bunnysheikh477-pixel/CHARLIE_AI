@@ -77,7 +77,12 @@ class AuthenticationSystem:
     # FACE CAPTURE
     # ---------------------------------
 
-    def capture_embeddings(self, required_samples=5):
+    def capture_embeddings(
+        self,
+        required_samples=5,
+        auto_capture=True,
+        auto_capture_interval=0.6,
+    ):
 
         camera = cv2.VideoCapture(0)
 
@@ -88,8 +93,18 @@ class AuthenticationSystem:
 
         print("\nULTRON FACE CAPTURE STARTED")
         print(f"Capture {required_samples} samples.")
-        print("Press SPACE to capture a sample.")
+        if auto_capture:
+            print(
+                "Samples are captured automatically "
+                "when exactly one face is visible."
+            )
+        else:
+            print("Press SPACE to capture a sample.")
         print("Press Q to cancel.")
+
+        # Let the camera settle before the first automatic capture so we
+        # do not grab a dark or blurry first frame.
+        last_capture_time = time.time()
 
         try:
 
@@ -122,6 +137,25 @@ class AuthenticationSystem:
                     2
                 )
 
+                if auto_capture:
+                    hint = (
+                        "Auto-capturing: keep one face in view"
+                        if len(faces) == 1
+                        else "Looking for exactly one face..."
+                    )
+                else:
+                    hint = "Press SPACE to capture, Q to cancel"
+
+                cv2.putText(
+                    display_frame,
+                    hint,
+                    (20, 65),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.6,
+                    (255, 255, 255),
+                    2
+                )
+
                 cv2.imshow(
                     "ULTRON Authentication",
                     display_frame
@@ -132,25 +166,40 @@ class AuthenticationSystem:
                 if key == ord("q"):
                     return None
 
-                if key == 32:
+                now = time.time()
 
-                    if len(faces) != 1:
-                        print(
-                            "Please keep exactly one face "
-                            "visible in the camera."
-                        )
-                        continue
-
-                    embedding = self.recognizer.extract_embedding(
-                        frame,
-                        faces[0]
+                should_capture = (
+                    key == 32
+                    or (
+                        auto_capture
+                        and len(faces) == 1
+                        and (now - last_capture_time)
+                        >= auto_capture_interval
                     )
+                )
 
-                    embeddings.append(embedding)
+                if not should_capture:
+                    continue
 
+                if len(faces) != 1:
                     print(
-                        f"Sample {len(embeddings)} captured."
+                        "Please keep exactly one face "
+                        "visible in the camera."
                     )
+                    continue
+
+                embedding = self.recognizer.extract_embedding(
+                    frame,
+                    faces[0]
+                )
+
+                embeddings.append(embedding)
+
+                last_capture_time = time.time()
+
+                print(
+                    f"Sample {len(embeddings)} captured."
+                )
 
             if len(embeddings) != required_samples:
                 return None
