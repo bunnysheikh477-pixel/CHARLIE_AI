@@ -12,6 +12,11 @@ export interface ChatResponse {
   sleeping: boolean;
 }
 
+export interface GreetingResponse {
+  text: string;
+  name: string;
+}
+
 export interface WakeStatus {
   assistantState: string;
   wakeWordState: string;

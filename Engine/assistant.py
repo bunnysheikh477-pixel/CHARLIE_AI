@@ -13,7 +13,6 @@ import time
 import uuid
 from typing import Any, Optional
 
-from Engine.commands import run_command
 from Engine.events import emit, emit_message
 from Engine.paths import get_app_data_dir
 
@@ -53,6 +52,74 @@ def _save_chat(role: str, text: str, meta: Optional[dict[str, Any]] = None) -> N
         save_chat_message(role, text, session_id=SESSION_ID, meta=meta or {})
     except Exception:
         logger.exception("Chat history save failed")
+
+
+def _profile_name() -> str:
+    try:
+        from Engine import db
+
+        return (db.get_profile().get("name") or "").strip()
+    except Exception:
+        logger.debug("Could not read the profile name", exc_info=True)
+        return ""
+
+
+def _speak(text: str) -> None:
+    """Best-effort TTS; a missing desktop voice engine is never fatal."""
+    if not text:
+        return
+    try:
+        from Engine.voice import speak
+
+        speak(text)
+    except Exception:
+        logger.debug("Could not speak reply", exc_info=True)
+
+
+def compose_reply(text: str) -> tuple[str, str]:
+    """Return ``(reply, source)`` for a local command or a Grok conversation.
+
+    ``source`` is ``"command"`` for local actions and ``"chat"`` for
+    conversational replies, so the UI and history can label them correctly.
+    """
+    from Engine.commands import match_command
+
+    try:
+        result = match_command(text)
+    except Exception:
+        logger.exception("Command execution failed")
+        result = None
+
+    if result is not None:
+        return str(result), "command"
+
+    from Engine import llm
+
+    answer = llm.reply(text, name=_profile_name())
+    if answer:
+        _speak(answer)
+        return answer, "chat"
+
+    if not llm.is_configured():
+        fallback = (
+            "I can handle local commands, but my Grok chat isn't connected yet. "
+            "Add XAI_API_KEY to talk freely."
+        )
+    else:
+        fallback = "Sorry, I couldn't reach Grok just now. Please try again in a moment."
+    _speak(fallback)
+    return fallback, "chat"
+
+
+def greeting_reply() -> dict[str, Any]:
+    """Build the opening greeting shown when the UI enters the main screen."""
+    from Engine import llm
+
+    name = _profile_name()
+    text = llm.greeting(name)
+    if text:
+        _save_chat("assistant", text, {"source": "greeting"})
+    return {"text": text, "name": name}
 
 
 # ---------------------------------------------------------------------------
@@ -152,16 +219,19 @@ def handle_text_command(message: str, source: str = "text") -> dict[str, Any]:
     emit_message("user", text, source=source)
 
     try:
-        result = run_command(text)
+        reply, reply_source = compose_reply(text)
     except Exception as exc:  # pragma: no cover - defensive
         logger.exception("Command execution failed")
-        result = f"Sorry, I couldn't complete that command: {exc}"
+        reply, reply_source = (
+            f"Sorry, I couldn't complete that command: {exc}",
+            "command",
+        )
 
-    reply = str(result or "")
+    reply = str(reply or "")
     if reply:
         emit("display_message", {"text": reply})
-        emit_message("assistant", reply, source="command")
-        _save_chat("assistant", reply, {"source": "command"})
+        emit_message("assistant", reply, source=reply_source)
+        _save_chat("assistant", reply, {"source": reply_source})
     emit("show_hood", {})
     return {"userMessage": text, "reply": reply, "sleeping": False}
 

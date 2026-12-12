@@ -134,6 +134,8 @@ Copy `.env.example` to `.env` and adjust as needed. The most relevant values:
 | `VISIONQUEST_FACE_AUTH` | `0` disables camera probing; face auth falls back to manual launch. |
 | `MONGODB_URI` | Enables chat history when set. |
 | `MONGODB_DB_NAME` / `MONGODB_CHAT_COLLECTION` | MongoDB database/collection names. |
+| `XAI_API_KEY` | Enables Grok (xAI) free-form, human-sounding chat replies. |
+| `XAI_MODEL` | Grok model name (default `grok-4.7`). |
 | `VISIONQUEST_WAKEWORD_*` | Wake-word model, threshold, VAD, framework, device. |
 | `VISIONQUEST_VOICE_*` | TTS voice, rate, volume. |
 | `NEXT_PUBLIC_API_BASE_URL` | API origin used by the frontend. |
@@ -146,6 +148,7 @@ Copy `.env.example` to `.env` and adjust as needed. The most relevant values:
 | `GET` | `/api/health` | Health and desktop-feature flag. |
 | `POST` | `/api/chat` | Run a typed command. |
 | `POST` | `/api/chat/voice` | Record and run one voice command. |
+| `GET` | `/api/chat/greeting` | Human-sounding opening greeting (Grok or fallback). |
 | `GET` | `/api/auth/status` | Face-auth availability/registration. |
 | `POST` | `/api/auth/face` | Run face authentication/registration. |
 | `GET/POST/DELETE` | `/api/contacts` | Manage contacts. |
@@ -160,6 +163,9 @@ Copy `.env.example` to `.env` and adjust as needed. The most relevant values:
 
 ## Notes
 
+- **Conversational chat (Grok):** set `XAI_API_KEY` to have free-form messages
+  answered by xAI's Grok model with short rolling context. Without a key, local
+  commands still work and the UI falls back to rule-based replies.
 - **Face authentication** is optional. On hosted Linux servers it reports
   `available: false` and the UI shows a manual launch button.
 - **Wake word** requires the optional packages in

@@ -79,11 +79,25 @@ export default function AssistantApp() {
     setStage("main");
     setScreen("orb");
     setAuthMessage("");
-    setLastMessage(GREETING);
     void api.wakeword.start().then(setWakeStatus).catch(() => {
       // Voice features are optional; the text UI still works.
     });
-  }, []);
+    // Fetch a fresh, human-sounding greeting and drop the user straight into
+    // the conversation panel so the assistant doesn't bounce back to idle.
+    void api.chat
+      .greeting()
+      .then((greeting) => {
+        const text = (greeting?.text || "").trim() || GREETING;
+        appendMessage("assistant", text);
+        setLastMessage(text);
+        setChatOpen(true);
+      })
+      .catch(() => {
+        appendMessage("assistant", GREETING);
+        setLastMessage(GREETING);
+        setChatOpen(true);
+      });
+  }, [appendMessage]);
 
   const handleEvent = useCallback(
     (event: AssistantEvent) => {
@@ -211,6 +225,7 @@ export default function AssistantApp() {
         appendMessage("user", text);
         if (result.reply) appendMessage("assistant", result.reply);
       }
+      setChatOpen(true);
       if (result.sleeping) setLastMessage("Going to sleep.");
     } catch (error) {
       notify(
@@ -238,6 +253,7 @@ export default function AssistantApp() {
         appendMessage("user", result.userMessage);
         if (result.reply) appendMessage("assistant", result.reply);
       }
+      setChatOpen(true);
       if (result.sleeping) setLastMessage("Going to sleep.");
     } catch (error) {
       notify(
@@ -310,6 +326,10 @@ export default function AssistantApp() {
       <ChatDrawer
         open={chatOpen}
         messages={messages}
+        busy={busy}
+        draft={draft}
+        onDraftChange={setDraft}
+        onSend={() => void sendMessage()}
         onClose={() => setChatOpen(false)}
       />
 

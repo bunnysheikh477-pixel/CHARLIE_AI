@@ -246,6 +246,13 @@ class WakeWordService:
             events.emit("play_sound", {})
 
             greeting = "Hello! I'm online and ready. How can I help you?"
+            try:
+                from Engine import db, llm
+
+                name = (db.get_profile().get("name") or "").strip()
+                greeting = llm.fast_greeting(name)
+            except Exception:
+                logger.debug("Could not build the wake greeting", exc_info=True)
             self._set_state(AssistantState.ACTIVATING, greeting)
             events.emit("display_message", {"text": greeting})
             events.emit_message("assistant", greeting, source="wake_greeting")
@@ -291,7 +298,7 @@ class WakeWordService:
         self._process_command(str(command).strip())
 
     def _process_command(self, command: str) -> None:
-        from Engine.commands import run_command
+        from Engine.assistant import compose_reply
 
         normalized = command.lower().strip()
         # Sleep command handling.
@@ -307,11 +314,13 @@ class WakeWordService:
         events.emit_message("user", command, source="wakeword_voice")
 
         result = ""
+        reply_source = "wakeword_command"
         try:
-            result = run_command(command)
+            result, reply_source = compose_reply(command)
         except Exception as exc:
             logger.exception("Command execution failed")
             result = f"Sorry, I couldn't complete that command: {exc}"
+            reply_source = "wakeword_command"
             try:
                 speak(result)
             except Exception:
@@ -320,8 +329,8 @@ class WakeWordService:
         try:
             if result:
                 events.emit("display_message", {"text": str(result)})
-                events.emit_message("assistant", str(result), source="wakeword_command")
-                _save_chat("assistant", str(result), {"source": "wakeword_command"})
+                events.emit_message("assistant", str(result), source=reply_source)
+                _save_chat("assistant", str(result), {"source": reply_source})
         except Exception:
             logger.debug("Could not publish command result", exc_info=True)
 

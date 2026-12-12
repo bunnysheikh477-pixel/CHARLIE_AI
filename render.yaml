@@ -21,3 +21,9 @@ services:
         sync: false
       - key: MONGODB_DB_NAME
         value: visionquest
+      # Grok (xAI) enables free-form, human-sounding chat replies.
+      # Paste a key from https://console.x.ai in the Render dashboard.
+      - key: XAI_API_KEY
+        sync: false
+      - key: XAI_MODEL
+        value: grok-4.7

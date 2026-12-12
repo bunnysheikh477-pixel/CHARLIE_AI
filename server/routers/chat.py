@@ -2,9 +2,16 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from server.schemas import ChatRequest, ChatResponse
+from server.schemas import ChatRequest, ChatResponse, GreetingResponse
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
+
+
+@router.get("/greeting", response_model=GreetingResponse)
+def greeting() -> GreetingResponse:
+    from Engine.assistant import greeting_reply
+
+    return GreetingResponse(**greeting_reply())
 
 
 @router.post("", response_model=ChatResponse)

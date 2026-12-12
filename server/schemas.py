@@ -17,6 +17,11 @@ class ChatResponse(BaseModel):
     sleeping: bool = False
 
 
+class GreetingResponse(BaseModel):
+    text: str = ""
+    name: str = ""
+
+
 class MuteRequest(BaseModel):
     muted: bool = True
 

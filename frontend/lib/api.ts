@@ -4,6 +4,7 @@ import type {
   AuthStatus,
   ChatResponse,
   Contact,
+  GreetingResponse,
   HistoryMessage,
   HistoryStatus,
   Profile,
@@ -56,6 +57,7 @@ export const api = {
   },
 
   chat: {
+    greeting: () => request<GreetingResponse>("/api/chat/greeting"),
     send: (message: string) =>
       request<ChatResponse>("/api/chat", {
         method: "POST",

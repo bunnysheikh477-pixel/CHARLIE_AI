@@ -41,6 +41,8 @@ Environment variables:
 | `VISIONQUEST_FACE_AUTH` | `0` |
 | `MONGODB_URI` | Optional MongoDB connection string |
 | `MONGODB_DB_NAME` | `visionquest` |
+| `XAI_API_KEY` | Optional Grok key for human-sounding chat replies |
+| `XAI_MODEL` | `grok-4.7` |
 | `VISIONQUEST_APP_DATA_DIR` | Persistent-disk mount path (only if a disk is attached) |
 
 > **Do not install `requirements.txt` on Linux.** It contains Windows-only and

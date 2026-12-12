@@ -698,6 +698,58 @@ body {
   padding: 16px;
 }
 
+.chat-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.chat-input .input-field {
+  padding: 10px 14px;
+  border: 1px solid rgba(0, 170, 255, 0.35);
+  border-radius: 12px;
+  background: rgba(0, 170, 255, 0.06);
+}
+
+.typing-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 20px;
+}
+
+.typing-indicator span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: cyan;
+  opacity: 0.3;
+  animation: typingBlink 1.2s infinite ease-in-out;
+}
+
+.typing-indicator span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.typing-indicator span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes typingBlink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.2;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
 .chat-empty {
   color: rgba(220, 240, 255, 0.55);
   text-align: center;
