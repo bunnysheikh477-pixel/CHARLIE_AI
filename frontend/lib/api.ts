@@ -2,16 +2,31 @@ import { API_BASE_URL } from "@/lib/config";
 import type {
   AuthResult,
   AuthStatus,
+  CallResponse,
+  CallSettings,
   ChatResponse,
   Contact,
   GreetingResponse,
+  HistoryFormatRunResult,
+  HistoryFormatSettings,
   HistoryMessage,
   HistoryStatus,
+  NewsResponse,
+  PcActionResponse,
+  PcDirectory,
+  PcProcess,
+  PcReadResult,
+  PcSearchResult,
+  PcSettings,
+  PcStatus,
+  PcSystemInfo,
   Profile,
+  StopResponse,
   SystemCommand,
   WakeStatus,
   WebCommand,
 } from "@/lib/types";
+
 
 class ApiError extends Error {
   status: number;
@@ -58,12 +73,44 @@ export const api = {
 
   chat: {
     greeting: () => request<GreetingResponse>("/api/chat/greeting"),
+    newChat: () =>
+      request<GreetingResponse>("/api/chat/new", { method: "POST" }),
     send: (message: string) =>
       request<ChatResponse>("/api/chat", {
         method: "POST",
         body: JSON.stringify({ message }),
       }),
     voice: () => request<ChatResponse>("/api/chat/voice", { method: "POST" }),
+    stop: (reason = "enough") =>
+      request<StopResponse>("/api/chat/stop", {
+        method: "POST",
+        body: JSON.stringify({ reason }),
+      }),
+  },
+
+  news: {
+    list: (topic = "world", limit = 8, refresh = false) =>
+      request<NewsResponse>(
+        `/api/news?topic=${encodeURIComponent(topic)}&limit=${limit}${
+          refresh ? "&refresh=true" : ""
+        }`,
+      ),
+    topics: () =>
+      request<{ success: boolean; topics: string[] }>("/api/news/topics"),
+  },
+
+  call: {
+    getSettings: () => request<CallSettings>("/api/call/settings"),
+    updateSettings: (settings: Omit<CallSettings, "twilio_configured">) =>
+      request<CallSettings>("/api/call/settings", {
+        method: "PUT",
+        body: JSON.stringify(settings),
+      }),
+    place: (target: string) =>
+      request<CallResponse>("/api/call", {
+        method: "POST",
+        body: JSON.stringify({ target }),
+      }),
   },
 
   wakeword: {
@@ -94,6 +141,35 @@ export const api = {
       ),
     clear: () =>
       request<{ success: boolean }>("/api/history", { method: "DELETE" }),
+    getFormat: () =>
+      request<{
+        success: boolean;
+        settings: HistoryFormatSettings;
+        availableModes: HistoryFormatSettings["mode"][];
+      }>("/api/history/format"),
+    setFormat: (mode: HistoryFormatSettings["mode"]) =>
+      request<{ success: boolean; settings: HistoryFormatSettings }>(
+        "/api/history/format",
+        { method: "PUT", body: JSON.stringify({ mode }) },
+      ),
+    runFormat: (mode?: HistoryFormatSettings["mode"]) =>
+      request<HistoryFormatRunResult>("/api/history/format/run", {
+        method: "POST",
+        body: JSON.stringify(mode ? { mode } : {}),
+      }),
+    weeks: (limit = 20) =>
+      request<{ success: boolean; weeks: Record<string, unknown>[] }>(
+        `/api/history/weeks?limit=${limit}`,
+      ),
+  },
+
+  privacy: {
+    status: () => request<{ enabled: boolean }>("/api/privacy"),
+    setEnabled: (enabled: boolean) =>
+      request<{ enabled: boolean }>("/api/privacy", {
+        method: "PUT",
+        body: JSON.stringify({ enabled }),
+      }),
   },
 
   contacts: {
@@ -150,6 +226,72 @@ export const api = {
         method: "PUT",
         body: JSON.stringify(profile),
       }),
+  },
+
+  pc: {
+    status: () => request<PcStatus>("/api/pc/status"),
+    settings: () => request<PcSettings>("/api/pc/settings"),
+    updateSettings: (settings: Partial<PcSettings>) =>
+      request<PcStatus>("/api/pc/settings", {
+        method: "PUT",
+        body: JSON.stringify(settings),
+      }),
+    files: (path = "") =>
+      request<PcDirectory>(`/api/pc/files?path=${encodeURIComponent(path)}`),
+    read: (path: string) =>
+      request<PcReadResult>(`/api/pc/read?path=${encodeURIComponent(path)}`),
+    search: (query: string, root = "") =>
+      request<PcSearchResult>(
+        `/api/pc/search?q=${encodeURIComponent(query)}&root=${encodeURIComponent(root)}`,
+      ),
+    write: (path: string, content: string, append = false) =>
+      request<PcActionResponse>("/api/pc/write", {
+        method: "POST",
+        body: JSON.stringify({ path, content, append }),
+      }),
+    remove: (path: string) =>
+      request<PcActionResponse>("/api/pc/delete", {
+        method: "POST",
+        body: JSON.stringify({ path }),
+      }),
+    copy: (source: string, destination: string) =>
+      request<PcActionResponse>("/api/pc/copy", {
+        method: "POST",
+        body: JSON.stringify({ source, destination }),
+      }),
+    move: (source: string, destination: string) =>
+      request<PcActionResponse>("/api/pc/move", {
+        method: "POST",
+        body: JSON.stringify({ source, destination }),
+      }),
+    run: (command: string, shell: "cmd" | "powershell" = "cmd", cwd = "") =>
+      request<PcActionResponse>("/api/pc/run", {
+        method: "POST",
+        body: JSON.stringify({ command, shell, cwd, timeout: 30 }),
+      }),
+    processes: (limit = 60) =>
+      request<{ processes: PcProcess[]; count: number }>(
+        `/api/pc/processes?limit=${limit}`,
+      ),
+    closeProcess: (name: string) =>
+      request<PcActionResponse>("/api/pc/close-process", {
+        method: "POST",
+        body: JSON.stringify({ name }),
+      }),
+    open: (path: string) =>
+      request<PcActionResponse>("/api/pc/open", {
+        method: "POST",
+        body: JSON.stringify({ path }),
+      }),
+    screenshot: () =>
+      request<PcActionResponse>("/api/pc/screenshot", { method: "POST" }),
+    systemInfo: () => request<PcSystemInfo>("/api/pc/system-info"),
+    network: () =>
+      request<{ hostname: string; ip: string; platform: string }>(
+        "/api/pc/network",
+      ),
+    lock: () =>
+      request<PcActionResponse>("/api/pc/lock", { method: "POST" }),
   },
 };
 

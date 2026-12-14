@@ -1,15 +1,15 @@
-# Wake Word: "Vision, wake up!"
+# Wake Word: "Wanda, wake up!"
 
 ## Important: exact phrase support
 
-The exact phrase **"Vision, wake up!"** is **not** included as a stock/pretrained openWakeWord model.
+The exact phrase **"Wanda, wake up!"** is **not** included as a stock/pretrained openWakeWord model.
 This project **does not silently substitute** another phrase.
 
 To make wake-word detection work, you must provide a custom openWakeWord model trained for the phrase
-`Vision, wake up` and place it at:
+`Wanda, wake up` and place it at:
 
 ```
-models/vision_wake_up.onnx
+backend/models/vision_wake_up.onnx
 ```
 
 (or set `VISIONQUEST_WAKEWORD_MODEL` to the model path).
@@ -37,23 +37,23 @@ model for a custom phrase.
    - `vision_wake_up.onnx`
 
 5. Copy the model into this project:
-   - `E:\Personal Working\Projects\VISIONQUEST\models\vision_wake_up.onnx`
+   - `E:\Personal Working\Projects\VISIONQUEST\backend\models\vision_wake_up.onnx`
 
 6. Install wake-word dependencies:
    ```powershell
-   pip install -r requirements-wakeword.txt
+   pip install -r backend/requirements-wakeword.txt
    ```
 
-7. Run Vision:
+7. Run Wanda:
    ```powershell
-   python run.py
+   python -m backend.run
    ```
 
 ## Environment variables
 
 | Variable | Default | Description |
 |---|---|---|
-| `VISIONQUEST_WAKEWORD_MODEL` | `models/vision_wake_up.onnx` | Path to custom openWakeWord model (.onnx/.tflite). Multiple paths can be separated by `;` on Windows. |
+| `VISIONQUEST_WAKEWORD_MODEL` | `backend/models/vision_wake_up.onnx` | Path to custom openWakeWord model (.onnx/.tflite). Multiple paths can be separated by `;` on Windows. |
 | `VISIONQUEST_WAKEWORD_THRESHOLD` | `0.5` | Detection threshold (0-1). Lower = more sensitive, higher = fewer false positives. |
 | `VISIONQUEST_WAKEWORD_VAD` | `1` | Enable Silero VAD gate (`1`/`0`). VAD reduces false triggers on silence/noise. |
 | `VISIONQUEST_WAKEWORD_FRAMEWORK` | `onnx` | Inference framework: `onnx` (recommended) or `tflite`. |
@@ -67,16 +67,17 @@ model for a custom phrase.
 - Frames are passed to openWakeWord locally (ONNX/TFLite runtime). No audio is uploaded.
 - Audio frames are processed in memory and discarded; no recordings are saved.
 - Optional Silero VAD is used locally to ignore non-speech frames.
-- When the wake phrase is detected, Vision switches to ACTIVATING/LISTENING and uses the existing
+- When the wake phrase is detected, Wanda switches to ACTIVATING/LISTENING and uses the existing
   STT/TTS pipeline for the command.
 
 ## Model placement
 
 ```
 VISIONQUEST/
-  models/
-    vision_wake_up.onnx      # your trained custom model (required for "Vision, wake up!")
-    README.md
+  backend/
+    models/
+      vision_wake_up.onnx    # your trained custom model (required for "Wanda, wake up!")
+      README.md
 ```
 
 ## Troubleshooting
@@ -85,4 +86,4 @@ VISIONQUEST/
 - **Mic error / device unavailable**: check Windows microphone permissions and default input device. The service retries automatically.
 - **False positives**: increase `VISIONQUEST_WAKEWORD_THRESHOLD` (e.g. `0.65`) and retrain with more negative examples.
 - **Missed detections**: lower threshold slightly (e.g. `0.4`), speak clearly, and ensure the model was trained on "vision wake up".
-- **Duplicate instances**: run.py uses a localhost lock port; only one instance should run.
+- **Duplicate instances**: `backend/run.py` uses a localhost lock port; only one instance should run.

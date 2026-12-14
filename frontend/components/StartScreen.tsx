@@ -14,28 +14,29 @@ interface StartScreenProps {
   stage: StartStage;
   authInfo: AuthStatus | null;
   authMessage: string;
+  assistantName: string;
   onLaunch: () => void;
   onRetryAuth: () => void;
 }
-
-const TITLES: Record<StartStage, string> = {
-  booting: "Initializing...",
-  authenticating: "Verifying your identity...",
-  auth_success: "Identity verified.",
-  greeting: "Hello, Welcome Sir.\nI am Vision.\nHow can I help you",
-  launch: "Vision is ready.",
-};
 
 export default function StartScreen({
   stage,
   authInfo,
   authMessage,
+  assistantName,
   onLaunch,
   onRetryAuth,
 }: StartScreenProps) {
   const authRequired = authInfo?.available === true;
   const authUnavailable = authInfo?.available === false;
   const connectionUnknown = authInfo === null;
+  const titles: Record<StartStage, string> = {
+    booting: "Initializing...",
+    authenticating: "Verifying your identity...",
+    auth_success: "Identity verified.",
+    greeting: `Hello, Welcome Sir.\nI am ${assistantName}.\nHow can I help you`,
+    launch: `${assistantName} is ready.`,
+  };
 
   return (
     <main className="start-screen screen-enter">
@@ -64,7 +65,9 @@ export default function StartScreen({
 
         {stage === "launch" && (
           <div className="launch-card">
-            <h2>{authRequired ? "Authentication required" : "Welcome to Vision"}</h2>
+            <h2>
+              {authRequired ? "Authentication required" : `Welcome to ${assistantName}`}
+            </h2>
             <p>
               {authRequired
                 ? "Face authentication is enabled for this assistant. Verify your identity to continue."
@@ -73,7 +76,7 @@ export default function StartScreen({
 
             {!authRequired && (
               <button type="button" className="launch-btn" onClick={onLaunch}>
-                Launch Vision
+                Launch {assistantName}
               </button>
             )}
 
@@ -116,7 +119,7 @@ export default function StartScreen({
         className="start-title siri-message"
         aria-live="polite"
       >
-        {TITLES[stage]}
+        {titles[stage]}
       </h1>
     </main>
   );

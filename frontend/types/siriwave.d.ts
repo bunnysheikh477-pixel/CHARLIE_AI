@@ -5,6 +5,7 @@ declare module "siriwave" {
     height?: number;
     style?: string;
     color?: string;
+    curveDefinition?: { color: string; supportLine?: boolean }[];
     amplitude?: number;
     speed?: number;
     autostart?: boolean;

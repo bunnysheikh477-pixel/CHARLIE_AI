@@ -28,4 +28,4 @@ export const WS_URL =
   configuredWs || `${API_BASE_URL.replace(/^http/i, "ws")}/ws/events`;
 
 export const ASSISTANT_NAME = "Vision";
-export const DEFAULT_WAKE_PHRASE = "Vision, wake up!";
+export const DEFAULT_WAKE_PHRASE = "Wanda, wake up!";

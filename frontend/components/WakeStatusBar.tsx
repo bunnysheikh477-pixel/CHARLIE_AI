@@ -50,7 +50,7 @@ export default function WakeStatusBar({ status }: WakeStatusBarProps) {
         {label}
       </span>
       <span id="WakeWordStatusText" className="status-text">
-        Wake word: &quot;{status.wakePhrase || "Vision, wake up!"}&quot;
+        Wake word: &quot;{status.wakePhrase || "Wanda, wake up!"}&quot;
       </span>
       <span id="MicStatusText" className="status-text">
         {micText(status)}

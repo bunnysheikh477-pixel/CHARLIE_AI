@@ -6,7 +6,7 @@ import { WS_URL } from "@/lib/config";
 import type { AssistantEvent } from "@/lib/types";
 
 /**
- * Keeps a WebSocket connection to the Vision API open and forwards events.
+ * Keeps a WebSocket connection to the Wanda API open and forwards events.
  * Reconnects automatically with a short backoff.
  */
 export function useAssistantSocket(

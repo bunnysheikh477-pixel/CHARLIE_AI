@@ -1,0 +1,13 @@
+# Optional custom wake-word models (large and user-specific).
+models/*.onnx
+models/*.tflite
+models/*.pkl
+venv
+/.venv/
+# Runtime temporary files.
+temp/*
+!temp/__init__.py
+.env
+
+# Generated startup launcher.
+scripts/start_visionquest_background.vbs

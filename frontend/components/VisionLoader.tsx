@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
 /**
- * Animated HUD ring from the original Vision start screen, ported to JSX.
+ * Animated HUD ring from the original Wanda start screen, ported to JSX.
  */
 export default function VisionLoader() {
   const layer = (index: number): CSSProperties =>

@@ -7,9 +7,9 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "VISIONQUEST",
-  description: "Vision — your local AI desktop assistant.",
+  description: "Vision and Wanda — your local desktop assistant.",
   icons: {
-    icon: "/logo.ico",
+    icon: "/logo.svg",
   },
 };
 
